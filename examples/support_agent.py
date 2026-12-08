@@ -137,7 +137,7 @@ def main() -> None:
 
     gate = NaceAutoModeMiddleware(
         tools=[delete_ticket, click_button, read_ticket],
-        model=NaceClassifier(model="drex-max"),
+        model=NaceClassifier(model="drex-latest"),
         screenshots=True,
     )
     for scenario in SCENARIOS:
