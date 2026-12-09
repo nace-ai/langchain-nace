@@ -24,7 +24,7 @@ export NACE_API_KEY=nace_sk_...
 ```python
 from langchain_nace import Choice, NaceClassifier, Noul, Score
 
-classifier = NaceClassifier()  # model="drex-max" by default
+classifier = NaceClassifier(model="drex-latest")
 
 response = classifier.invoke(
     {
@@ -59,7 +59,7 @@ recovery runs before the stop decision, and callbacks report that final outcome.
 
 | `langchain-typesafe` | `langchain-nace` |
 |---|---|
-| `TypeSafeClassifier` | `NaceClassifier` (default model `drex-max`) |
+| `TypeSafeClassifier` | `NaceClassifier` (default model `drex-max`, a retired id Drex answers with `drex-max-v1.2`) |
 | `Noul`, `Choice`, `Score`, `NoulCriteria`, `ClassifierRequest`, `ClassifierResponse` | same names; `nouls`, `choices`, `scores`, `usage`, `request_id` as before |
 | `experimental.middleware.ModelRouterMiddleware`, `ModelChoice` | same names (also available as `NaceModelRouterMiddleware`) |
 | `experimental.middleware.AutoModeMiddleware(tools=, instructions=, criteria=)` | same names and arguments (also available as `NaceAutoModeMiddleware`) |
@@ -69,12 +69,12 @@ recovery runs before the stop decision, and callbacks report that final outcome.
 
 ## Models
 
-The default is **`drex-max`**: it reads images, and takes up to 16 questions per request. For text-only work with more questions per request (up to 512), use `NaceClassifier(model="drex-v2.0")`. Any other model id is accepted and sent as given (`drex-v1.5`, `drex-latest`, and models released later); Drex enforces each model's limits, and errors tell you what to change. Pin a default for your app with `model=` or `NACE_DEFAULT_DECISION_MODEL`. The package default moves to the newest flagship with each Drex release, so pin a model if you need results that never change.
+Use **`drex-latest`**, the alias for the current Drex model (`drex-max-v1.2`, which reads text and images). The package default is still `drex-max`, a retired id that Drex answers with `drex-max-v1.2`; `drex-v2.0` and `drex-v1.5` are retired too. Any model id is accepted and sent as given (including models released later); Drex enforces each model's limits, and errors tell you what to change. Pin a default for your app with `model=` or `NACE_DEFAULT_DECISION_MODEL`. The package default moves to the newest flagship with each Drex release, so pin a model if you need results that never change.
 
 ## Images (Drex Max)
 
 ```python
-max_ = NaceClassifier()  # drex-max
+max_ = NaceClassifier(model="drex-latest")
 max_.invoke(
     {
         "state": "Two product photos.",
@@ -164,7 +164,7 @@ router = NaceModelRouterMiddleware(
     },
     instructions="Pick the cheapest model that can do this safely.",
 )
-gate = NaceAutoModeMiddleware(screenshots=True)  # drex-max reads the screenshots
+gate = NaceAutoModeMiddleware(model="drex-latest", screenshots=True)  # reads the screenshots
 agent = create_agent(
     "openai:gpt-5-mini", tools=tools, middleware=[router, gate], checkpointer=InMemorySaver()
 )
