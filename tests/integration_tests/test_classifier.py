@@ -205,7 +205,8 @@ def test_every_listed_model_answers(live, request_ids) -> None:
         listed = [
             m.name for m in client.models.list().models if not m.description.startswith("Retired")
         ]
-    assert "drex-v2.0" in listed
+    # drex-latest is the one id Drex always lists; pinned versions come and go.
+    assert "drex-latest" in listed
     for model in listed:
         r = live(model).invoke(
             {"state": TICKET, "questions": {"refund": Noul(instructions="Refund request?")}}
@@ -234,6 +235,13 @@ def test_default_model_answers_as_drex_max(request_ids) -> None:
 
     from langchain_nace import NaceClassifier
 
+    with nace_sdk.NaceClient(
+        api_key=os.environ["NACE_API_KEY_LIVE"],
+        base_url=os.environ.get("NACE_BASE_URL_LIVE") or None,
+    ) as client:
+        card = {m.name: m for m in client.models.list().models}["drex-max"]
+    # A retired drex-max is answered by the model the catalog names in alias_for.
+    served = card.alias_for or "drex-max"
     classifier = NaceClassifier(
         api_key=os.environ["NACE_API_KEY_LIVE"],
         base_url=os.environ.get("NACE_BASE_URL_LIVE") or None,
@@ -246,6 +254,6 @@ def test_default_model_answers_as_drex_max(request_ids) -> None:
         }
     )
     assert classifier.model == "drex-max"
-    assert r.model == "drex-max"
+    assert r.model == served
     assert r.nouls["red"].noul > 0.7
     request_ids.append(("default model + image, no model= given", r.model, r.request_id))
