@@ -3,6 +3,17 @@
 Notable changes per release. Versions before 0.2.0 have no changelog entry; the
 [commit history](https://github.com/nace-ai/langchain-nace/commits/main) covers them.
 
+## 0.3.0 - 2026-12-09
+
+### Changed
+
+- `NaceDocumentLoader` asks NDI for Markdown tables (`output.table_format: "markdown"`),
+  so a table in the Markdown is a pipe table instead of an HTML `<table>` (NDI's own
+  default). The new `table_format` argument (`"markdown"` or `"html"`) chooses; it is
+  added to an `output` given in `parse_kwargs`, and setting `output.table_format` there
+  is refused. These are the settings the Open WebUI adapter uses; the README example
+  chunks by page (`chunking="page"`).
+
 ## 0.2.1 - 2026-12-09
 
 ### Fixed
