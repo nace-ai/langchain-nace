@@ -44,6 +44,21 @@ def test_loader_parses_a_local_file() -> None:
     assert "INV-2026-0042" in doc.page_content
 
 
+def test_loader_deletes_its_upload_from_a_named_workspace() -> None:
+    with nace_sdk.NaceClient(api_key=KEY, base_url=BASE_URL) as client:
+        name = f"langchain-nace-tests-{uuid.uuid4().hex[:8]}"
+        workspace = client.workspaces.create(name=name)
+        try:
+            loader = NaceDocumentLoader(
+                FIXTURE, workspace_id=workspace.workspace_id, **ndi_options()
+            )
+            [doc] = loader.load()
+            assert "INV-2026-0042" in doc.page_content
+            assert client.workspaces.files.list(workspace.workspace_id).items == ()
+        finally:
+            client.workspaces.delete(workspace.workspace_id, confirm_name=name)
+
+
 def test_extract_tool_returns_fields_with_status() -> None:
     tool = NaceExtractTool(extraction_schema=SCHEMA, allow_local_files=True, **ndi_options())
     message = tool.invoke(tool_call("nace_extract", {"source": str(FIXTURE)}, "call_1"))

@@ -263,13 +263,15 @@ class NdiClient:
             if _is_job_pending(error):
                 # The pending job and its documented replay need the uploaded file:
                 # keep it, and tell the user where it is and how to delete it.
+                delete_call = (
+                    "documents.delete_file" if workspace_id is None else "workspaces.files.delete"
+                )
                 kept = (
                     f"The uploaded NDI file was kept (workspace {uploaded.workspace_id}, "
                     f"file {uploaded.file_id}): a 503 job_pending may still run, and "
                     f"replaying it with idempotency key {error.idempotency_key} needs "
                     "the file. Delete it with nace_sdk once you are done retrying: "
-                    f"client.documents.delete_file({uploaded.workspace_id!r}, "
-                    f"{uploaded.file_id!r})."
+                    f"client.{delete_call}({uploaded.workspace_id!r}, {uploaded.file_id!r})."
                 )
                 error.args = (f"{error}\n{kept}",)
                 keep_file = True
@@ -277,13 +279,35 @@ class NdiClient:
         finally:
             if not keep_file:
                 try:
-                    self.call(
-                        lambda client: client.documents.delete_file(
-                            uploaded.workspace_id, uploaded.file_id
-                        )
-                    )
+                    self._delete_upload(uploaded, named_workspace=workspace_id is not None)
                 except Exception:
                     logger.warning("Could not delete the uploaded NDI file %s.", uploaded.file_id)
+
+    def _delete_upload(self, uploaded: Any, *, named_workspace: bool) -> None:
+        """Delete an uploaded file.
+
+        `/v1/documents/workspaces/.../files/...` serves only the account's own upload
+        workspace and answers 404 for a named one, so a file uploaded into
+        `workspace_id` is deleted through `/v1/workspaces/.../files/...`, which runs a
+        `file_delete` job; a job that has not succeeded raises.
+
+        Raises:
+            NaceError: The delete failed, or its job did not succeed within the hold.
+
+        """
+        if not named_workspace:
+            self.call(
+                lambda client: client.documents.delete_file(uploaded.workspace_id, uploaded.file_id)
+            )
+            return
+        deletion = self.call(
+            lambda client: client.workspaces.files.delete(
+                uploaded.workspace_id, uploaded.file_id, wait_seconds=MAX_HOLD_SECONDS
+            )
+        )
+        if deletion.status != "succeeded":
+            message = f"The NDI file_delete job {deletion.job_id} is {deletion.status}."
+            raise NaceError(message)
 
     @contextmanager
     def job(
