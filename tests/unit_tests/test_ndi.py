@@ -140,6 +140,37 @@ def test_loader_url_source_chunks_after_a_queued_job(ndi: FakeNdi) -> None:
     }
     assert body["chunking"] == {"strategy": "page"}
     assert body["parse_mode"] == "high"
+    # Tables come back as Markdown pipe tables, not NDI's default HTML.
+    assert body["output"] == {"formats": ["markdown"], "table_format": "markdown"}
+
+
+def _last_output(ndi: FakeNdi) -> object:
+    return [body for body in ndi.bodies if "output" in body][-1]["output"]
+
+
+def test_loader_table_format(ndi: FakeNdi) -> None:
+    html = NaceDocumentLoader("https://cdn.test/invoice.pdf", table_format="html", **options(ndi))
+    list(html.lazy_load())
+    assert _last_output(ndi) == {"formats": ["markdown"], "table_format": "html"}
+    # An output given in parse_kwargs keeps its formats and gets the loader's table format.
+    text = NaceDocumentLoader(
+        "https://cdn.test/invoice.pdf",
+        parse_kwargs={"output": {"formats": ["markdown", "text"]}},
+        **options(ndi),
+    )
+    list(text.lazy_load())
+    assert _last_output(ndi) == {
+        "formats": ["markdown", "text"],
+        "table_format": "markdown",
+    }
+    with pytest.raises(ValueError, match="table_format argument"):
+        NaceDocumentLoader(
+            "https://cdn.test/invoice.pdf",
+            parse_kwargs={"output": {"table_format": "html"}},
+            **options(ndi),
+        )
+    with pytest.raises(ValueError, match="table_format must be"):
+        NaceDocumentLoader("https://cdn.test/invoice.pdf", table_format="csv", **options(ndi))  # type: ignore[arg-type]
 
 
 def test_loader_returns_full_markdown_when_truncated(ndi: FakeNdi) -> None:

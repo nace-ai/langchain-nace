@@ -45,12 +45,16 @@ class NaceDocumentLoader(BaseLoader):
         source: A local file path or a public `https://` URL.
         chunking: `"none"` for one document with the whole Markdown, `"page"` or
             `"section"` for one document per chunk.
+        table_format: How tables are written in the Markdown: `"markdown"` (pipe
+            tables, the default) or `"html"` (`<table>` elements, NDI's own default).
         parse_mode: NDI effort: `"low"`, `"medium"` or `"high"`.
         file_name: File type of a URL source whose last path segment has no extension.
         workspace_id: Upload target for a local file; without it the file is uploaded
             to the server.
         parse_kwargs: More Parse body fields; they replace the defaults, so
             `output={"formats": ["text"]}` returns the plain text instead of the Markdown.
+            `table_format` is added to an `output` given here; set it with the loader's
+            `table_format` argument, not in `output`.
         timeout: Seconds to bound the whole call: the job's create request, its wait
             and a truncated-content download.
         api_key: Nace API key. Defaults to `NACE_API_KEY` for the configured endpoint.
@@ -65,6 +69,7 @@ class NaceDocumentLoader(BaseLoader):
         source: str | os.PathLike[str],
         *,
         chunking: Literal["none", "page", "section"] = "none",
+        table_format: Literal["markdown", "html"] = "markdown",
         parse_mode: Literal["low", "medium", "high"] = "low",
         file_name: str | None = None,
         workspace_id: str | None = None,
@@ -77,6 +82,10 @@ class NaceDocumentLoader(BaseLoader):
     ) -> None:
         self.source: Source = source
         self.chunking = chunking
+        if table_format not in ("markdown", "html"):
+            message = f"table_format must be 'markdown' or 'html' (got {table_format!r})."
+            raise ValueError(message)
+        self.table_format = table_format
         self.parse_mode = parse_mode
         self.file_name = file_name
         self.workspace_id = workspace_id
@@ -89,6 +98,13 @@ class NaceDocumentLoader(BaseLoader):
             if key in self.parse_kwargs:
                 message = f"parse_kwargs must not set {key!r}; the loader sets it."
                 raise ValueError(message)
+        output = self.parse_kwargs.get("output")
+        if isinstance(output, Mapping) and "table_format" in output:
+            message = (
+                "parse_kwargs must not set output.table_format; "
+                "use the loader's table_format argument."
+            )
+            raise ValueError(message)
         self.timeout = timeout
         self._ndi = NdiClient(
             api_key=api_key,
@@ -106,6 +122,10 @@ class NaceDocumentLoader(BaseLoader):
             "output": {"formats": ["markdown"]},
             **self.parse_kwargs,
         }
+        # NDI writes tables as HTML unless asked; Markdown tables read better in a prompt
+        # and match the other Nace integrations (Open WebUI, LlamaIndex).
+        if isinstance(body["output"], Mapping):
+            body["output"] = {**body["output"], "table_format": self.table_format}
         deadline = time.monotonic() + self.timeout
         with (
             self._ndi.source(

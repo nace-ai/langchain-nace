@@ -132,7 +132,7 @@ answer = search.invoke({"name": "nace_search", "args": {"query": "What is the to
                         "id": "call_1", "type": "tool_call"})
 ```
 
-The loader yields one `Document` for the whole Markdown (`chunking="none"`), or one per page or section (`chunking="page"`/`"section"`), with `source`, `job_id`, `page_count` (and `chunk_id`, `page`) in the metadata. The extract tool returns, for each field, its status (`found`, `not_found` or `ambiguous`), confidence and the quoted source text; the search tool returns the answer, its confidence and the evidence it cites. Both tools are `content_and_artifact` tools: the artifact is the raw job result. With `response_format="content"` they return the JSON answer only, and the raw result stays out of the model-facing content.
+The loader yields one `Document` for the whole Markdown (`chunking="none"`), or one per page or section (`chunking="page"`/`"section"`), with `source`, `job_id`, `page_count` (and `chunk_id`, `page`, counted from 1) in the metadata. Tables come back as Markdown pipe tables; `table_format="html"` returns `<table>` elements instead. The extract tool returns, for each field, its status (`found`, `not_found` or `ambiguous`), confidence and the quoted source text; the search tool returns the answer, its confidence and the evidence it cites. Both tools are `content_and_artifact` tools: the artifact is the raw job result. With `response_format="content"` they return the JSON answer only, and the raw result stays out of the model-facing content.
 
 Rules:
 
