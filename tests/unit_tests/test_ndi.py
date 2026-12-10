@@ -395,6 +395,77 @@ def test_job_pending_keeps_the_uploaded_file(ndi: FakeNdi, tmp_path: Path) -> No
     )
 
 
+DOCUMENTS_FILE = f"/v1/documents/workspaces/{NDI_WS_ID}/files/{NDI_FILE_ID}"
+WORKSPACE_FILE = f"/v1/workspaces/{NDI_WS_ID}/files/{NDI_FILE_ID}"
+
+
+def deletes(fake: FakeNdi) -> list[str]:
+    return [r.url.path for r in fake.requests if r.method == "DELETE" and "/files/" in r.url.path]
+
+
+def test_upload_into_a_named_workspace_is_deleted_through_the_workspace_route(
+    ndi: FakeNdi, tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    # The documents file route serves only the account's own upload workspace and
+    # answers 404 for a named one, so a file uploaded into `workspace_id` must be
+    # deleted with the workspace file route (a `file_delete` job), held for the result.
+    path = tmp_path / "invoice.html"
+    path.write_text("<html><body>Invoice INV-2026-0042</body></html>")
+    ndi.queue("file_delete", error(404, f"No workspace {NDI_WS_ID} for this account."))
+    loader = NaceDocumentLoader(path, workspace_id=NDI_WS_ID, **options(ndi))
+    with caplog.at_level(logging.WARNING, logger="langchain_nace"):
+        [doc] = list(loader.lazy_load())
+    assert "INV-2026-0042" in doc.page_content
+    assert ndi.bodies[0]["workspace_id"] == NDI_WS_ID
+    assert deletes(ndi) == [WORKSPACE_FILE]
+    [delete] = [r for r in ndi.requests if r.url.path == WORKSPACE_FILE]
+    assert delete.url.params["wait_seconds"] == "25"
+    assert not caplog.records
+    # Without a workspace_id the upload lands in the account's upload workspace and is
+    # still deleted through the documents route.
+    ndi.requests.clear()
+    list(NaceDocumentLoader(path, **options(ndi)).lazy_load())
+    assert deletes(ndi) == [DOCUMENTS_FILE]
+
+
+@pytest.mark.parametrize("status", ["running", "failed"])
+def test_unfinished_workspace_file_delete_is_logged(
+    ndi: FakeNdi, tmp_path: Path, caplog: pytest.LogCaptureFixture, status: str
+) -> None:
+    path = tmp_path / "invoice.html"
+    path.write_text("<html><body>Invoice INV-2026-0042</body></html>")
+    job = {"job_id": NDI_JOB_ID, "kind": "file_delete", "status": status}
+    ndi.queue("workspace_file_delete", (200, {}, job))
+    loader = NaceDocumentLoader(path, workspace_id=NDI_WS_ID, **options(ndi))
+    with caplog.at_level(logging.WARNING, logger="langchain_nace"):
+        [doc] = list(loader.lazy_load())
+    assert "INV-2026-0042" in doc.page_content
+    assert [r.getMessage() for r in caplog.records] == [
+        f"Could not delete the uploaded NDI file {NDI_FILE_ID}."
+    ]
+
+
+def test_job_pending_in_a_named_workspace_names_the_workspace_delete(
+    ndi: FakeNdi, tmp_path: Path
+) -> None:
+    path = tmp_path / "invoice.html"
+    path.write_text("<html><body>Invoice INV-2026-0042</body></html>")
+    pending = {
+        "error": {
+            "type": "service_unavailable",
+            "code": "job_pending",
+            "message": "The document job is pending; it may still run.",
+        },
+        "request_id": "req_pending",
+    }
+    ndi.queue("parse", (503, {}, pending))
+    loader = NaceDocumentLoader(path, workspace_id=NDI_WS_ID, max_retries=0, **options(ndi))
+    with pytest.raises(NaceInternalServerError, match="pending") as excinfo:
+        list(loader.lazy_load())
+    assert f"client.workspaces.files.delete({NDI_WS_ID!r}, {NDI_FILE_ID!r})" in str(excinfo.value)
+    assert deletes(ndi) == []
+
+
 def test_api_error_is_converted_and_redacted(
     ndi: FakeNdi, caplog: pytest.LogCaptureFixture
 ) -> None:

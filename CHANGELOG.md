@@ -3,6 +3,20 @@
 Notable changes per release. Versions before 0.2.0 have no changelog entry; the
 [commit history](https://github.com/nace-ai/langchain-nace/commits/main) covers them.
 
+## 0.2.1 - 2026-12-09
+
+### Fixed
+
+- A local file uploaded with `workspace_id` (`NaceDocumentLoader`, `NaceExtractTool`)
+  is now deleted after the read. The clean-up called
+  `DELETE /v1/documents/workspaces/{ws}/files/{id}`, which serves only the account's
+  own upload workspace and answers 404 for a named one, so the file stayed in the
+  workspace and counted against its storage (the failure was only logged). A file in
+  a named workspace is now deleted with `client.workspaces.files.delete(...)`, which
+  waits for the `file_delete` job; a job that has not succeeded is logged as a failed
+  clean-up. Uploads without `workspace_id` are deleted as before. After a
+  `503 job_pending` the error message names the matching delete call.
+
 ## 0.2.0 - 2026-11-20
 
 ### Added — Nace Document Intelligence (NDI)

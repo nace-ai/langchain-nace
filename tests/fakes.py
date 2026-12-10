@@ -157,7 +157,8 @@ class FakeNdi:
     """A fake NDI document service: records each request, routes on method and path.
 
     `replies` overrides a route's default answer, in order: append to
-    `replies["parse"]` (or "job", "job_delete", "search", ...) using the `Reply`
+    `replies["parse"]` (or "job", "job_delete", "file_delete", "workspace_file_delete",
+    "search", ...) using the `Reply`
     tuples of `FakeDrex`, or a callable from the parsed body to one.
     """
 
@@ -304,6 +305,13 @@ class FakeNdi:
             and len(parts) == 6
         ):
             return "file_delete"
+        if (
+            method == "DELETE"
+            and parts[:2] == ["v1", "workspaces"]
+            and parts[3:4] == ["files"]
+            and len(parts) == 5
+        ):
+            return "workspace_file_delete"
         return "unknown"
 
     def _default(self, route: str) -> Reply:
@@ -340,6 +348,13 @@ class FakeNdi:
                 "workspace_id": NDI_WS_ID,
                 "file_id": NDI_FILE_ID,
                 "status": "deleted",
+            }
+        if route == "workspace_file_delete":
+            return 200, {}, {
+                "job_id": NDI_JOB_ID,
+                "kind": "file_delete",
+                "status": "succeeded",
+                "result": {"workspace_id": NDI_WS_ID, "file_id": NDI_FILE_ID},
             }
         if route == "job_file":
             return 200, {}, self.full_markdown
