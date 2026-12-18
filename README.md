@@ -19,6 +19,13 @@ pip install "langchain-nace[experimental]"  # + agent middleware
 export NACE_API_KEY=nace_sk_...
 ```
 
+## Use it for
+
+- [Label support tickets, emails or survey answers into categories, with a probability per label](https://console.nace.ai/docs/tasks/classify-text-with-probabilities): `NaceClassifier` with a `Choice` question
+- [Run LLM-as-a-judge over chatbot replies or eval outputs and get the probability that each is correct, instead of a 1-10 score](https://console.nace.ai/docs/tasks/llm-as-a-judge): `NaceClassifier` with a `Noul` question
+- [Check each tool call an AI agent is about to run, and block the dangerous ones](https://console.nace.ai/docs/tasks/check-agent-tool-calls): the [agent middleware](#agent-middleware-experimental)
+- [Convert scanned PDFs to Markdown with OCR, keeping tables as Markdown tables](https://console.nace.ai/docs/tasks/scanned-pdf-to-markdown): `NaceDocumentLoader`
+
 ## Quickstart
 
 ```python
