@@ -47,7 +47,7 @@ test = [
     "langgraph>=1.2.12",
     "pillow>=11.0",
     "langchain-anthropic>=1.0",
-    "langchain-fireworks>=1.0",
+    "langchain-openrouter>=0.3",
 ]
 lint = ["ruff>=0.14", "mypy>=1.18"]
 

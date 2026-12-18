@@ -21,7 +21,7 @@ from langchain_nace import (
 FIXTURES = Path(__file__).parents[1] / "fixtures"
 RED = base64.b64encode((FIXTURES / "red.png").read_bytes()).decode()
 BLUE = base64.b64encode((FIXTURES / "blue.png").read_bytes()).decode()
-MODELS = ["drex-v2.0", "drex-max"]
+MODELS = ["drex-latest", "drex-max"]
 TICKET = (
     "I was charged twice for my March invoice and I'm really annoyed. Please refund one of them."
 )
@@ -178,6 +178,7 @@ def test_max_more_than_16_questions_refused_with_clear_message(live) -> None:
 
 
 def test_images_with_v2_refused_client_side(live) -> None:
+    # drex-v2.0 is deprecated; the package still refuses images for it before any request.
     with pytest.raises(NaceImageModelError, match="drex-max"):
         live("drex-v2.0").invoke(
             {"state": "x", "images": [RED], "questions": {"q": Noul(instructions="Red?")}}
@@ -186,7 +187,7 @@ def test_images_with_v2_refused_client_side(live) -> None:
 
 def test_422_surfaces_path_and_message(live) -> None:
     with pytest.raises(NaceUnprocessableEntityError) as caught:
-        live("drex-v2.0").invoke(
+        live("drex-latest").invoke(
             {"state": TICKET, "questions": {"q": {"type": "rank", "criteria": ["a"]}}}
         )
     paths = [issue.get("path") for issue in caught.value.issues]
@@ -216,11 +217,11 @@ def test_every_listed_model_answers(live, request_ids) -> None:
 
 
 async def test_async_and_batch(live, request_ids) -> None:
-    classifier = live("drex-v2.0")
+    classifier = live("drex-latest")
     r = await classifier.ainvoke(
         {"state": TICKET, "questions": {"refund": Noul(instructions="Refund?")}}
     )
-    check(r, request_ids, "ainvoke", "drex-v2.0")
+    check(r, request_ids, "ainvoke", "drex-latest")
     results = classifier.batch(
         [
             {"state": t, "questions": {"refund": Noul(instructions="Refund?")}}

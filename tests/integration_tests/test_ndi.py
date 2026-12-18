@@ -25,9 +25,9 @@ SCHEMA = {
         "po_number": {"type": "string"},
     },
 }
-MODEL = os.environ.get("REAL_AGENT_MODEL", "anthropic:claude-sonnet-5-5")
-_PROVIDER_KEYS = {"anthropic": "ANTHROPIC_API_KEY", "fireworks": "FIREWORKS_API_KEY"}
-_PROVIDER_KEY = _PROVIDER_KEYS.get(MODEL.split(":", 1)[0], "ANTHROPIC_API_KEY")
+MODEL = os.environ.get("REAL_AGENT_MODEL", "openrouter:anthropic/claude-sonnet-5.5")
+_PROVIDER_KEYS = {"anthropic": "ANTHROPIC_API_KEY", "openrouter": "OPENROUTER_API_KEY"}
+_PROVIDER_KEY = _PROVIDER_KEYS.get(MODEL.split(":", 1)[0], "OPENROUTER_API_KEY")
 
 
 def ndi_options() -> dict[str, object]:

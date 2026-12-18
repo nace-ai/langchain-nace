@@ -277,7 +277,7 @@ Malformed answers block the gate through `on_error`. **Approvals paused by
 | Backend | `base_url` | Notes |
 |---|---|---|
 | Nace (default) | `https://console.nace.ai` | `NACE_BASE_URL` |
-| OpenRouter | `https://openrouter.ai/api/v1` | models `nace-ai/drex-v2.0`, `nace-ai/drex-max`; images are sent the way OpenRouter expects |
+| OpenRouter | `https://openrouter.ai/api/v1` | model `nace-ai/drex-max`; images are sent the way OpenRouter expects |
 | Vercel AI Gateway / TypeSafe-compatible hosts | the host's System One root | same request format as Nace |
 
 Every request sends `User-Agent` and `X-Nace-Client: langchain-nace/<version>`. On OpenRouter it also sends `HTTP-Referer` and `X-OpenRouter-Title`.

@@ -16,7 +16,7 @@ def test_router_picks_and_records_probabilities(live) -> None:
             ),
         },
         instructions="Pick the cheapest model that can do this well.",
-        model=live("drex-v2.0"),
+        model=live("drex-latest"),
     )
     agent = create_agent(scripted(AIMessage("default")), tools=[], middleware=[router])
     easy = agent.invoke({"messages": [HumanMessage("What's the capital of France?")]})[
