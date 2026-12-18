@@ -76,7 +76,7 @@ recovery runs before the stop decision, and callbacks report that final outcome.
 
 ## Models
 
-Use **`drex-latest`**, the alias for the current Drex model (`drex-max-v1.2`, which reads text and images). The package default is still `drex-max`, a retired id that Drex answers with `drex-max-v1.2`; `drex-v2.0` and `drex-v1.5` are retired too. Any model id is accepted and sent as given (including models released later); Drex enforces each model's limits, and errors tell you what to change. Pin a default for your app with `model=` or `NACE_DEFAULT_DECISION_MODEL`. The package default moves to the newest flagship with each Drex release, so pin a model if you need results that never change.
+Use **`drex-latest`**, the alias for the current Drex model (`drex-max-v2`, which reads text and images). The package default is still `drex-max`, a retired id that Drex answers with `drex-max-v1.2`; `drex-v2.0` and `drex-v1.5` are retired too. Any model id is accepted and sent as given (including models released later); Drex enforces each model's limits, and errors tell you what to change. Pin a default for your app with `model=` or `NACE_DEFAULT_DECISION_MODEL`. The package default moves to the newest flagship with each Drex release, so pin a model if you need results that never change.
 
 ## Images (Drex Max)
 

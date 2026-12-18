@@ -3,6 +3,18 @@
 Notable changes per release. Versions before 0.2.0 have no changelog entry; the
 [commit history](https://github.com/nace-ai/langchain-nace/commits/main) covers them.
 
+## 0.3.1 - 2026-12-18
+
+No change to the package's code; the version moves so PyPI shows the current README.
+
+### Changed
+
+- The README has a "Use it for" section that links the task guides: classifying text with
+  probabilities, LLM-as-a-judge, checking an agent's tool calls, and scanned PDFs to Markdown.
+- The README says `drex-latest` is `drex-max-v2` today; it said `drex-max-v1.2`.
+- PyPI keywords add `pdf`, `ocr` and `llm-as-a-judge`.
+- The live tests run their agent LLMs on OpenRouter and send Drex calls to `drex-latest`.
+
 ## 0.3.0 - 2026-12-09
 
 ### Changed
