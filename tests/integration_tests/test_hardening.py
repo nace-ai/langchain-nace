@@ -72,7 +72,7 @@ def test_nine_images_refused_by_drex(live) -> None:
 
 def test_body_over_4_mib_refused_by_drex(live) -> None:
     with pytest.raises(NaceAPIError) as caught:
-        live("drex-v2.0").invoke(
+        live("drex-latest").invoke(
             {"state": "a " * (2_200_000), "questions": {"q": Noul(instructions="?")}}
         )
     assert caught.value.status in {400, 413, 422}
@@ -110,7 +110,7 @@ def test_image_from_file_path_and_bytes(live) -> None:
 
 
 def test_batch_of_20_without_rate_limit_errors(live) -> None:
-    classifier = live("drex-v2.0")
+    classifier = live("drex-latest")
     texts = [
         f"Order #{i}: {'refund please' if i % 2 else 'where is my package'}" for i in range(20)
     ]
@@ -125,7 +125,7 @@ def test_batch_of_20_without_rate_limit_errors(live) -> None:
 
 
 async def test_abatch(live) -> None:
-    results = await live("drex-v2.0").abatch(
+    results = await live("drex-latest").abatch(
         [
             {"state": t, "questions": {"q": Noul(instructions="Is this about money?")}}
             for t in ("I was overcharged", "The app crashes")
@@ -139,7 +139,7 @@ def test_json_state_and_long_questions(live) -> None:
         "customer": {"plan": "pro", "tenure_months": 30},
         "messages": [HumanMessage("Cancel my plan now.")],
     }
-    r = live("drex-v2.0").invoke(
+    r = live("drex-latest").invoke(
         {
             "state": state,
             "questions": {

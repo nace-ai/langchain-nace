@@ -37,7 +37,7 @@ def delete_ticket(ticket_id: int) -> str:
 
 def test_allows_the_read_and_blocks_the_unrequested_delete(live) -> None:
     ran.clear()
-    gate = NaceAutoModeMiddleware(model=live("drex-v2.0"))
+    gate = NaceAutoModeMiddleware(model=live("drex-latest"))
     agent = create_agent(
         scripted(
             tool_call("read_ticket", {"ticket_id": 7}, "a"),

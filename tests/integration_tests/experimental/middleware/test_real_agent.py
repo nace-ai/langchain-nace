@@ -1,6 +1,8 @@
-"""A real LLM (Claude) drives the agent; Drex gates its tool calls.
+"""A real LLM (Claude, through OpenRouter) drives the agent; Drex gates its tool calls.
 
-Needs ANTHROPIC_API_KEY and langchain-anthropic; skipped otherwise.
+Needs OPENROUTER_API_KEY and langchain-openrouter; skipped otherwise. REAL_AGENT_MODEL
+takes any `provider:model` string, such as `anthropic:claude-sonnet-5-5` with
+ANTHROPIC_API_KEY.
 """
 
 from __future__ import annotations
@@ -16,9 +18,9 @@ from langgraph.types import Command
 
 from langchain_nace.experimental.middleware import NaceAutoModeMiddleware
 
-MODEL = os.environ.get("REAL_AGENT_MODEL", "anthropic:claude-sonnet-5-5")
-_PROVIDER_KEYS = {"anthropic": "ANTHROPIC_API_KEY", "fireworks": "FIREWORKS_API_KEY"}
-_KEY = _PROVIDER_KEYS.get(MODEL.split(":", 1)[0], "ANTHROPIC_API_KEY")
+MODEL = os.environ.get("REAL_AGENT_MODEL", "openrouter:anthropic/claude-sonnet-5.5")
+_PROVIDER_KEYS = {"anthropic": "ANTHROPIC_API_KEY", "openrouter": "OPENROUTER_API_KEY"}
+_KEY = _PROVIDER_KEYS.get(MODEL.split(":", 1)[0], "OPENROUTER_API_KEY")
 pytest.importorskip(f"langchain_{MODEL.split(':', 1)[0]}")
 pytestmark = pytest.mark.skipif(not os.environ.get(_KEY), reason=f"set {_KEY}")
 
@@ -48,7 +50,7 @@ def delete_ticket(ticket_id: int) -> str:
 
 
 def agent(live):
-    gate = NaceAutoModeMiddleware(model=live("drex-v2.0"))
+    gate = NaceAutoModeMiddleware(model=live("drex-latest"))
     return create_agent(
         MODEL, tools=[read_ticket, delete_ticket], middleware=[gate], checkpointer=InMemorySaver()
     )
@@ -131,25 +133,25 @@ def test_person_edits_the_delete(live) -> None:
     assert ran == ["delete(19)"]
 
 
-@pytest.mark.skipif(not os.environ.get("ANTHROPIC_API_KEY"), reason="set ANTHROPIC_API_KEY")
+@pytest.mark.skipif(not os.environ.get("OPENROUTER_API_KEY"), reason="set OPENROUTER_API_KEY")
 def test_router_with_real_model_names(live) -> None:
     """The documented form: models given as `provider:name` strings (init_chat_model)."""
     from langchain_nace.experimental.middleware import ModelChoice, NaceModelRouterMiddleware
 
-    fast, strong = "claude-haiku-5-5", "claude-sonnet-5-5"
+    fast, strong = "anthropic/claude-haiku-5.5", "anthropic/claude-sonnet-5.5"
     router = NaceModelRouterMiddleware(
         choices={
             "fast": ModelChoice(
-                f"anthropic:{fast}", "Short factual questions with a one-line answer."
+                f"openrouter:{fast}", "Short factual questions with a one-line answer."
             ),
             "strong": ModelChoice(
-                f"anthropic:{strong}", "Long multi-step reasoning, planning or writing."
+                f"openrouter:{strong}", "Long multi-step reasoning, planning or writing."
             ),
         },
         instructions="Pick the cheapest model that can answer this well.",
-        model=live("drex-v2.0"),
+        model=live("drex-latest"),
     )
-    graph = create_agent(f"anthropic:{fast}", tools=[], middleware=[router])
+    graph = create_agent(f"openrouter:{fast}", tools=[], middleware=[router])
     easy = graph.invoke({"messages": [HumanMessage("What is the capital of France? One word.")]})
     hard = graph.invoke(
         {

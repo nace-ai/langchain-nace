@@ -41,10 +41,9 @@ jobs:
       NACE_API_KEY_LIVE: ${{ secrets.NACE_API_KEY_LIVE }}
       NACE_API_KEY: ${{ secrets.NACE_API_KEY_LIVE }}
       OPENROUTER_API_KEY_LIVE: ${{ secrets.OPENROUTER_API_KEY_LIVE }}
-      # Real-agent tests run on Fireworks; the Claude-specific router test skips until
-      # a valid ANTHROPIC_API_KEY secret is added back here.
-      REAL_AGENT_MODEL: fireworks:accounts/fireworks/models/glm-5p3
-      FIREWORKS_API_KEY: ${{ secrets.FIREWORKS_API_KEY }}
+      # The agent LLMs in the real-agent tests (Claude, and GLM-5.3 for the misbehaving agent)
+      # run on OpenRouter with the same key.
+      OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY_LIVE }}
     steps:
       - uses: actions/checkout@v4
       - uses: astral-sh/setup-uv@v6
