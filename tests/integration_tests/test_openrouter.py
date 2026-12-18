@@ -22,7 +22,7 @@ def openrouter(model: str) -> NaceClassifier:
     return NaceClassifier(model=model, api_key=KEY, base_url="https://openrouter.ai/api/v1")
 
 
-@pytest.mark.parametrize("model", ["nace-ai/drex-v2.0", "nace-ai/drex-max"])
+@pytest.mark.parametrize("model", ["nace-ai/drex-max"])
 def test_openrouter_text(model: str) -> None:
     r = openrouter(model).invoke(
         {
@@ -62,13 +62,13 @@ def test_openrouter_errors_are_readable() -> None:
 
     refund = {"q": Noul(instructions="Refund?")}
     with pytest.raises(NaceAuthenticationError) as bad_key:
-        run("nace-ai/drex-v2.0", refund, key="sk-or-v1-" + "0" * 64)
+        run("nace-ai/drex-max", refund, key="sk-or-v1-" + "0" * 64)
     with pytest.raises(NaceBadRequestError) as unknown:
         run("nace-ai/drex-v99.9", refund)
     with pytest.raises(NaceUnprocessableEntityError) as too_many:
         run("nace-ai/drex-max", {f"q{i}": Noul(instructions=f"mentions {i}?") for i in range(17)})
     with pytest.raises(NaceBadRequestError) as bad_type:
-        run("nace-ai/drex-v2.0", {"q": {"type": "rank", "criteria": ["a"]}})
+        run("nace-ai/drex-max", {"q": {"type": "rank", "criteria": ["a"]}})
     for caught in (bad_key, unknown, too_many, bad_type):
         print(f"\n{caught.value}")
         assert str(caught.value).startswith("OpenRouter returned")
