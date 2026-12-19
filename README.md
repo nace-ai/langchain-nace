@@ -66,7 +66,7 @@ recovery runs before the stop decision, and callbacks report that final outcome.
 
 | `langchain-typesafe` | `langchain-nace` |
 |---|---|
-| `TypeSafeClassifier` | `NaceClassifier` (default model `drex-max`, a retired id Drex answers with `drex-max-v1.2`) |
+| `TypeSafeClassifier` | `NaceClassifier` (default model `drex-latest`) |
 | `Noul`, `Choice`, `Score`, `NoulCriteria`, `ClassifierRequest`, `ClassifierResponse` | same names; `nouls`, `choices`, `scores`, `usage`, `request_id` as before |
 | `experimental.middleware.ModelRouterMiddleware`, `ModelChoice` | same names (also available as `NaceModelRouterMiddleware`) |
 | `experimental.middleware.AutoModeMiddleware(tools=, instructions=, criteria=)` | same names and arguments (also available as `NaceAutoModeMiddleware`) |
@@ -76,7 +76,7 @@ recovery runs before the stop decision, and callbacks report that final outcome.
 
 ## Models
 
-Use **`drex-latest`**, the alias for the current Drex model (`drex-max-v2`, which reads text and images). The package default is still `drex-max`, a retired id that Drex answers with `drex-max-v1.2`; `drex-v2.0` and `drex-v1.5` are retired too. Any model id is accepted and sent as given (including models released later); Drex enforces each model's limits, and errors tell you what to change. Pin a default for your app with `model=` or `NACE_DEFAULT_DECISION_MODEL`. The package default moves to the newest flagship with each Drex release, so pin a model if you need results that never change.
+The package default is **`drex-latest`**, Drex's alias for its newest model (`drex-max-v2` today, which reads text and images). Any model id is accepted and sent as given (including models released later); Drex enforces each model's limits, and errors tell you what to change. Pin a default for your app with `model=` or `NACE_DEFAULT_DECISION_MODEL`. `drex-latest` moves to the newest model with each Drex release, so pin a version such as `drex-max-v2` if you need results that never change.
 
 ## Images (Drex Max)
 
@@ -96,7 +96,7 @@ max_.invoke(
 )
 ```
 
-Images can be bytes, paths, base64, data URLs, LangChain image blocks (`{"type": "image", "base64": ...}`, `source_type: "base64"`, `image_url`), or files uploaded with `nace_sdk` (`{"type": "workspace_file", ...}`). Images inside LangChain messages in `state`, whether message objects or `{"role": ..., "content": [...]}` dicts, are moved to `images` automatically and referred to as "Image N". Drex doesn't fetch URLs, so remote image URLs are refused. Sending images to a text-only model (`drex-v2.0`, `drex-v1.5`) raises `NaceImageModelError` before anything is sent; images are never dropped silently.
+Images can be bytes, paths, base64, data URLs, LangChain image blocks (`{"type": "image", "base64": ...}`, `source_type: "base64"`, `image_url`), or files uploaded with `nace_sdk` (`{"type": "workspace_file", ...}`). Images inside LangChain messages in `state`, whether message objects or `{"role": ..., "content": [...]}` dicts, are moved to `images` automatically and referred to as "Image N". Drex doesn't fetch URLs, so remote image URLs are refused. Images are never dropped silently.
 
 ## Routing
 
@@ -284,7 +284,7 @@ Malformed answers block the gate through `on_error`. **Approvals paused by
 | Backend | `base_url` | Notes |
 |---|---|---|
 | Nace (default) | `https://console.nace.ai` | `NACE_BASE_URL` |
-| OpenRouter | `https://openrouter.ai/api/v1` | model `nace-ai/drex-max`; images are sent the way OpenRouter expects |
+| OpenRouter | `https://openrouter.ai/api/v1` | model `nace-ai/drex-max-v2`; images are sent the way OpenRouter expects |
 | Vercel AI Gateway / TypeSafe-compatible hosts | the host's System One root | same request format as Nace |
 
 Every request sends `User-Agent` and `X-Nace-Client: langchain-nace/<version>`. On OpenRouter it also sends `HTTP-Referer` and `X-OpenRouter-Title`.

@@ -87,9 +87,11 @@ def test_escalate_to_must_be_a_choice(classifier: NaceClassifier) -> None:
         router(classifier, escalate_to="medium")
 
 
-def test_image_on_text_model_becomes_placeholder(make_classifier, drex: FakeDrex) -> None:
+def test_image_on_text_model_becomes_placeholder(
+    make_classifier, drex: FakeDrex, text_only_model: str
+) -> None:
     run(
-        router(make_classifier(model="drex-v2.0")),
+        router(make_classifier(model=text_only_model)),
         [
             {"type": "text", "text": "what is this"},
             {"type": "image", "base64": RED, "mime_type": "image/png"},

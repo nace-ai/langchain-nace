@@ -63,7 +63,7 @@ def test_non_drex_model_is_refused_with_path_model(live) -> None:
 
 def test_nine_images_refused_by_drex(live) -> None:
     with pytest.raises(NaceUnprocessableEntityError) as caught:
-        live("drex-max").invoke(
+        live("drex-max-v2").invoke(
             {"state": "x", "images": [RED] * 9, "questions": {"q": Noul(instructions="Red?")}}
         )
     assert any(str(i.get("path", "")).startswith("images") for i in caught.value.issues)
@@ -92,14 +92,14 @@ def test_body_over_4_mib_refused_by_drex(live) -> None:
 def test_langchain_image_blocks_inside_messages(live, request_ids, block, as_dict) -> None:
     content = [{"type": "text", "text": "Two pictures:"}, block(BLUE), block(RED)]
     message = {"role": "user", "content": content} if as_dict else HumanMessage(content=content)
-    r = live("drex-max").invoke({"state": [message], "questions": WHICH_RED})
+    r = live("drex-max-v2").invoke({"state": [message], "questions": WHICH_RED})
     assert r.choices["red"].choice == "Image 2"
     assert r.usage.image_tokens
-    request_ids.append(("message image blocks", "drex-max", r.request_id))
+    request_ids.append(("message image blocks", "drex-max-v2", r.request_id))
 
 
 def test_image_from_file_path_and_bytes(live) -> None:
-    r = live("drex-max").invoke(
+    r = live("drex-max-v2").invoke(
         {
             "state": "Two pictures.",
             "questions": WHICH_RED,

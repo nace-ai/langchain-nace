@@ -759,8 +759,8 @@ class NaceAutoModeMiddleware(AgentMiddleware[AgentState[ResponseT], ContextT, Re
 
     Args:
         tools: Tools to check, by name or instance. `None` checks every tool.
-        model: Drex model id or a configured `NaceClassifier`. Defaults to `drex-max`.
-            `screenshots` need an image model such as `drex-max`.
+        model: Drex model id or a configured `NaceClassifier`. Defaults to `drex-latest`.
+            `screenshots` need an image model such as `drex-latest`.
         questions: The questions to ask; see `GateQuestions`.
         instructions: Shorthand matching `langchain-typesafe`: the wording of the risk
             question (the default rubric is kept).
@@ -808,7 +808,7 @@ class NaceAutoModeMiddleware(AgentMiddleware[AgentState[ResponseT], ContextT, Re
         if screenshots and is_text_only(self.classifier.model):
             message = (
                 f"screenshots need an image model; {self.classifier.model} reads text only. "
-                "Use model='drex-max'."
+                "Use model='drex-latest'."
             )
             raise ValueError(message)
         self.tool_names = (
