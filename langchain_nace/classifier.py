@@ -48,10 +48,10 @@ _request_error_headers: ContextVar[list[str] | None] = ContextVar(
     "nace_request_error_headers", default=None
 )
 
-# The default model is Drex Max, moved to the newest flagship with each Drex release.
-# Users pin a model with `model=` or NACE_DEFAULT_DECISION_MODEL; nothing else in the
-# package depends on this value.
-DEFAULT_MODEL = "drex-max"
+# drex-latest is Drex's alias for its newest model, so the default moves with Drex
+# releases without a package release. Users pin a model with `model=` or
+# NACE_DEFAULT_DECISION_MODEL; nothing else in the package depends on this value.
+DEFAULT_MODEL = "drex-latest"
 CLIENT_NAME = f"langchain-nace/{__version__}"
 MIN_TIMEOUT = 60.0
 DEFAULT_MAX_CONCURRENCY = 8
@@ -75,10 +75,11 @@ def _is_nace_destination(base_url: str | None) -> bool:
     )
 
 
-# Facts about released, pinned versions never change, so this list can't go stale.
-# Every other model id (new releases, aliases such as drex-latest) is sent as given
-# and Drex decides.
-TEXT_ONLY_MODELS = frozenset({"drex-v1.5", "drex-v2.0"})
+# Model ids known to read text only. Empty: Drex retired its text-only models
+# (drex-v1.5, drex-v2.0) and answers requests that name them with an image-capable
+# model, so images are never refused here. Every model id is sent as given and Drex
+# decides.
+TEXT_ONLY_MODELS: frozenset[str] = frozenset()
 
 
 def is_text_only(model: str) -> bool:
@@ -200,14 +201,13 @@ class NaceClassifier(RunnableSerializable[ClassifierRequest, ClassifierResponse]
     probabilities, so thresholds stay in your code.
 
     Any model id is accepted and sent as given; Drex enforces each model's limits and
-    the error explains what to change. Images are refused before sending only for
-    models known to read text only (`drex-v1.5`, `drex-v2.0`).
+    the error explains what to change.
 
     Example:
         ```python
         from langchain_nace import Choice, NaceClassifier, Noul
 
-        classifier = NaceClassifier()  # drex-max; reads NACE_API_KEY
+        classifier = NaceClassifier()  # drex-latest; reads NACE_API_KEY
         response = classifier.invoke(
             {
                 "state": "I was charged twice for March. Please refund one.",
@@ -226,8 +226,8 @@ class NaceClassifier(RunnableSerializable[ClassifierRequest, ClassifierResponse]
 
     Args:
         model: Drex model id. Defaults to `NACE_DEFAULT_DECISION_MODEL`, else
-            `drex-max` (reads images; up to 16 questions per request). Use
-            `drex-v2.0` for text-only batches of up to 512 questions.
+            `drex-latest`, Drex's alias for its newest model (`drex-max-v2` today,
+            which reads text and images).
         api_key: Provider key. Defaults to `NACE_API_KEY` (legacy `DREX_API_KEY`)
             for the configured endpoint. OpenRouter uses `OPENROUTER_API_KEY`.
         base_url: API root. Defaults to `NACE_BASE_URL`, else `https://console.nace.ai`.
@@ -604,7 +604,7 @@ class NaceClassifier(RunnableSerializable[ClassifierRequest, ClassifierResponse]
         if explicit and text_only:
             message = (
                 f"{model} reads text only, so it can't take images. "
-                "Use an image model such as model='drex-max'."
+                "Use an image model such as model='drex-latest'."
             )
             raise NaceImageModelError(message)
         state, lifted = encode_state(

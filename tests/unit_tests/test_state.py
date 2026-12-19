@@ -97,7 +97,7 @@ def test_dict_message_keeps_its_other_keys() -> None:
 
 def test_dict_message_images_on_text_model_raise() -> None:
     image = {"type": "image", "base64": RED, "mime_type": "image/png"}
-    with pytest.raises(NaceImageModelError, match="drex-max"):
+    with pytest.raises(NaceImageModelError, match="drex-latest"):
         encode_state([{"role": "user", "content": [image]}], images="error")
 
 
@@ -118,7 +118,7 @@ def test_json_that_is_not_a_multimodal_message_is_unchanged(value: dict) -> None
 
 def test_message_images_on_text_model_raise() -> None:
     message = HumanMessage(content=[{"type": "image", "base64": RED, "mime_type": "image/png"}])
-    with pytest.raises(NaceImageModelError, match="drex-max"):
+    with pytest.raises(NaceImageModelError, match="drex-latest"):
         encode_state(message, images="error")
 
 

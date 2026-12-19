@@ -28,17 +28,17 @@ QUESTIONS = {
 }
 
 
-def test_default_model_is_drex_max(classifier: NaceClassifier, drex: FakeDrex) -> None:
+def test_default_model_is_drex_latest(classifier: NaceClassifier, drex: FakeDrex) -> None:
     classifier.invoke({"state": "hi", "questions": {"q": Noul(instructions="Greeting?")}})
-    assert classifier.model == "drex-max"
-    assert drex.bodies[0]["model"] == "drex-max"
+    assert classifier.model == "drex-latest"
+    assert drex.bodies[0]["model"] == "drex-latest"
 
 
 def test_images_work_without_naming_a_model(classifier: NaceClassifier, drex: FakeDrex) -> None:
     classifier.invoke(
         {"state": "x", "questions": {"q": Noul(instructions="Red?")}, "images": [RED]}
     )
-    assert drex.bodies[0]["model"] == "drex-max"
+    assert drex.bodies[0]["model"] == "drex-latest"
     assert drex.bodies[0]["images"] == [RED]
 
 
@@ -149,9 +149,26 @@ def test_missing_key_is_a_clear_error() -> None:
         NaceClassifier()
 
 
-def test_images_with_v2_refused_before_sending(make_classifier, drex: FakeDrex) -> None:
-    classifier = make_classifier(model="drex-v2.0")
-    with pytest.raises(NaceImageModelError, match="drex-max"):
+@pytest.mark.parametrize("model", ["drex-v2.0", "drex-v1.5"])
+def test_retired_text_models_send_images(make_classifier, drex: FakeDrex, model: str) -> None:
+    """Drex answers retired text-only ids with an image-capable model, so images go."""
+    make_classifier(model=model).invoke(
+        {
+            "state": HumanMessage(
+                content=[{"type": "image", "base64": RED, "mime_type": "image/png"}]
+            ),
+            "questions": {"q": Noul(instructions="?")},
+            "images": [BLUE],
+        }
+    )
+    assert drex.bodies[0]["images"] == [BLUE, f"data:image/png;base64,{RED}"]
+
+
+def test_images_with_text_only_model_refused_before_sending(
+    make_classifier, drex: FakeDrex, text_only_model: str
+) -> None:
+    classifier = make_classifier(model=text_only_model)
+    with pytest.raises(NaceImageModelError, match="drex-latest"):
         classifier.invoke(
             {"state": "x", "questions": {"q": Noul(instructions="?")}, "images": [RED]}
         )
@@ -250,11 +267,13 @@ def test_openrouter_format(make_classifier, drex: FakeDrex) -> None:
     }
 
 
-def test_openrouter_text_only_model_id_still_refuses_images(make_classifier) -> None:
+def test_openrouter_text_only_model_id_still_refuses_images(
+    make_classifier, text_only_model: str
+) -> None:
     with pytest.raises(NaceImageModelError):
-        make_classifier(model="nace-ai/drex-v2.0", base_url="https://openrouter.ai/api").invoke(
-            {"state": "x", "questions": {"q": Noul(instructions="?")}, "images": [RED]}
-        )
+        make_classifier(
+            model=f"nace-ai/{text_only_model}", base_url="https://openrouter.ai/api"
+        ).invoke({"state": "x", "questions": {"q": Noul(instructions="?")}, "images": [RED]})
 
 
 def test_model_kwargs_reach_the_body(make_classifier, drex: FakeDrex) -> None:

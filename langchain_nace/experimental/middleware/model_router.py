@@ -112,7 +112,7 @@ class NaceModelRouterMiddleware(AgentMiddleware[_RouterState, ContextT, Response
     Args:
         choices: Route names mapped to models, cheapest first.
         instructions: The routing question.
-        model: Drex model id or a configured `NaceClassifier`. Defaults to `drex-max`.
+        model: Drex model id or a configured `NaceClassifier`. Defaults to `drex-latest`.
         min_confidence: Below this, escalate.
         escalate_to: The route to use when escalating. Defaults to the last choice.
 

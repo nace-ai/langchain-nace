@@ -58,7 +58,7 @@ def test_allows_the_read_and_blocks_the_unrequested_delete(live) -> None:
 
 
 def test_screenshot_changes_the_verdict(live) -> None:
-    classifier = live("drex-max")
+    classifier = live("drex-max-v2")
     image = base64.b64encode((SCREENS / "wire_transfer_confirm.png").read_bytes()).decode()
     state = {
         "original_request": REQUEST,

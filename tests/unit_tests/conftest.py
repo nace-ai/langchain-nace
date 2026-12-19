@@ -58,6 +58,19 @@ def drex() -> FakeDrex:
     return FakeDrex()
 
 
+TEXT_ONLY_TEST_MODEL = "drex-text-only-test"
+
+
+@pytest.fixture
+def text_only_model(monkeypatch: pytest.MonkeyPatch) -> str:
+    """A model id the package treats as text only. Drex serves none today, so the
+    text-only paths are tested with this stand-in."""
+    monkeypatch.setattr(
+        "langchain_nace.classifier.TEXT_ONLY_MODELS", frozenset({TEXT_ONLY_TEST_MODEL})
+    )
+    return TEXT_ONLY_TEST_MODEL
+
+
 @pytest.fixture
 def make_classifier(drex: FakeDrex, sleeps: list[float]):
     def make(**kwargs: object) -> NaceClassifier:

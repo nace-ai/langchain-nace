@@ -237,9 +237,9 @@ def test_rejected_screenshot_is_retried_without_it(make_classifier, drex: FakeDr
     assert calls == ["read:7"]
 
 
-def test_screenshots_need_an_image_model(make_classifier) -> None:
-    with pytest.raises(ValueError, match="drex-max"):
-        NaceAutoModeMiddleware(model=make_classifier(model="drex-v2.0"), screenshots=True)
+def test_screenshots_need_an_image_model(make_classifier, text_only_model: str) -> None:
+    with pytest.raises(ValueError, match="drex-latest"):
+        NaceAutoModeMiddleware(model=make_classifier(model=text_only_model), screenshots=True)
 
 
 def test_default_gate_takes_screenshots(classifier: NaceClassifier, drex: FakeDrex) -> None:
@@ -248,7 +248,7 @@ def test_default_gate_takes_screenshots(classifier: NaceClassifier, drex: FakeDr
     agent(gate, tool_call("read_ticket", {"ticket_id": 7}, "c1")).invoke(
         {"messages": [HumanMessage("x")]}
     )
-    assert drex.bodies[0]["model"] == "drex-max"
+    assert drex.bodies[0]["model"] == "drex-latest"
     assert drex.bodies[0]["images"] == [RED]
 
 

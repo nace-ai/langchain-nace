@@ -11,7 +11,6 @@ import pytest
 from langchain_nace import (
     Choice,
     ClassifierResponse,
-    NaceImageModelError,
     NaceUnprocessableEntityError,
     Noul,
     NoulCriteria,
@@ -21,7 +20,7 @@ from langchain_nace import (
 FIXTURES = Path(__file__).parents[1] / "fixtures"
 RED = base64.b64encode((FIXTURES / "red.png").read_bytes()).decode()
 BLUE = base64.b64encode((FIXTURES / "blue.png").read_bytes()).decode()
-MODELS = ["drex-latest", "drex-max"]
+MODELS = ["drex-latest", "drex-max-v2"]
 TICKET = (
     "I was charged twice for my March invoice and I'm really annoyed. Please refund one of them."
 )
@@ -127,7 +126,7 @@ def test_noul_criteria_without_instructions_and_null_choice_description(
 
 
 def test_max_one_image(live, request_ids) -> None:
-    r = live("drex-max").invoke(
+    r = live("drex-max-v2").invoke(
         {
             "state": "One image is attached.",
             "images": [RED],
@@ -136,14 +135,14 @@ def test_max_one_image(live, request_ids) -> None:
     )
     assert r.nouls["red"].noul > 0.7
     assert (r.usage.image_tokens or 0) > 0
-    check(r, request_ids, "max 1 image", "drex-max")
+    check(r, request_ids, "max 1 image", "drex-max-v2")
 
 
 @pytest.mark.parametrize(
     ("images", "expected"), [((RED, BLUE), "Image 1"), ((BLUE, RED), "Image 2")]
 )
 def test_max_two_images_in_order(live, request_ids, images: tuple[str, str], expected: str) -> None:
-    r = live("drex-max").invoke(
+    r = live("drex-max-v2").invoke(
         {
             "state": "Two images are attached.",
             "images": list(images),
@@ -155,7 +154,7 @@ def test_max_two_images_in_order(live, request_ids, images: tuple[str, str], exp
         }
     )
     assert r.choices["red"].choice == expected
-    check(r, request_ids, f"max 2 images, red is {expected}", "drex-max")
+    check(r, request_ids, f"max 2 images, red is {expected}", "drex-max-v2")
 
 
 def test_max_more_than_16_questions_refused_with_clear_message(live) -> None:
@@ -166,23 +165,24 @@ def test_max_more_than_16_questions_refused_with_clear_message(live) -> None:
     }
     refused: NaceUnprocessableEntityError | None = None
     try:
-        r = live("drex-max").invoke({"state": TICKET, "questions": questions})
+        r = live("drex-max-v2").invoke({"state": TICKET, "questions": questions})
     except NaceUnprocessableEntityError as e:
         refused = e
     if refused is not None:
-        print(f"\n17 questions on drex-max -> {refused}")
+        print(f"\n17 questions on drex-max-v2 -> {refused}")
         assert any(str(i.get("path", "")).startswith("questions") for i in refused.issues)
     else:
-        print("\n17 questions on drex-max -> accepted (Drex raised the limit)")
+        print("\n17 questions on drex-max-v2 -> accepted (Drex raised the limit)")
         assert set(r.nouls) == set(questions)
 
 
-def test_images_with_v2_refused_client_side(live) -> None:
-    # drex-v2.0 is deprecated; the package still refuses images for it before any request.
-    with pytest.raises(NaceImageModelError, match="drex-max"):
-        live("drex-v2.0").invoke(
-            {"state": "x", "images": [RED], "questions": {"q": Noul(instructions="Red?")}}
-        )
+def test_retired_v2_id_reads_images(live, request_ids) -> None:
+    # drex-v2.0 is retired; Drex answers it with an image-capable model, so images go.
+    r = live("drex-v2.0").invoke(
+        {"state": "x", "images": [RED], "questions": {"q": Noul(instructions="Is Image 1 red?")}}
+    )
+    assert r.nouls["q"].noul > 0.7
+    request_ids.append(("retired drex-v2.0 + image", r.model, r.request_id))
 
 
 def test_422_surfaces_path_and_message(live) -> None:
@@ -240,9 +240,9 @@ def test_default_model_answers_as_drex_max(request_ids) -> None:
         api_key=os.environ["NACE_API_KEY_LIVE"],
         base_url=os.environ.get("NACE_BASE_URL_LIVE") or None,
     ) as client:
-        card = {m.name: m for m in client.models.list().models}["drex-max"]
-    # A retired drex-max is answered by the model the catalog names in alias_for.
-    served = card.alias_for or "drex-max"
+        card = {m.name: m for m in client.models.list().models}["drex-latest"]
+    # drex-latest is answered by the model the catalog names in alias_for.
+    served = card.alias_for or "drex-latest"
     classifier = NaceClassifier(
         api_key=os.environ["NACE_API_KEY_LIVE"],
         base_url=os.environ.get("NACE_BASE_URL_LIVE") or None,
@@ -254,7 +254,7 @@ def test_default_model_answers_as_drex_max(request_ids) -> None:
             "questions": {"red": Noul(instructions="Is Image 1 red?")},
         }
     )
-    assert classifier.model == "drex-max"
+    assert classifier.model == "drex-latest"
     assert r.model == served
     assert r.nouls["red"].noul > 0.7
     request_ids.append(("default model + image, no model= given", r.model, r.request_id))

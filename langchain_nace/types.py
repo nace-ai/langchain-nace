@@ -107,7 +107,7 @@ class ClassifierRequest(TypedDict):
 
     images: NotRequired[Sequence[ImageLike]]
     """Images every question sees, in order, as "Image 1", "Image 2", and so on.
-    Image-capable models only (such as `drex-max`)."""
+    Image-capable models only (such as `drex-latest`)."""
 
 
 class NoulAnswer(BaseModel):

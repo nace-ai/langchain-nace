@@ -101,7 +101,7 @@ class _Encoder:
         if self.images == "error":
             message = (
                 "The state holds an image, but this model reads text only. "
-                "Use an image model such as model='drex-max'."
+                "Use an image model such as model='drex-latest'."
             )
             raise NaceImageModelError(message)
         self.lifted.append(to_drex_image(part))

@@ -3,6 +3,21 @@
 Notable changes per release. Versions before 0.2.0 have no changelog entry; the
 [commit history](https://github.com/nace-ai/langchain-nace/commits/main) covers them.
 
+## 0.4.0 - 2026-12-19
+
+### Changed
+
+- The default model is `drex-latest`, Drex's alias for its newest model (`drex-max-v2` today). It was
+  `drex-max`, an id Drex retired. Drex answered it with its replacement, so results don't change, but
+  OpenRouter stopped serving `nace-ai/drex-max` on 2026-12-19. Pin `drex-max-v2` if you need results
+  that never change.
+- Images are no longer refused for `drex-v2.0` and `drex-v1.5`. Both ids are retired, and Drex answers
+  them with `drex-max-v2`, which reads images. `is_text_only()` and `NaceImageModelError` stay for
+  any text-only model Drex ships later.
+- The README's OpenRouter example uses `nace-ai/drex-max-v2`, and error messages suggest
+  `model='drex-latest'`.
+- The live tests use `drex-latest` and `drex-max-v2`, and OpenRouter's `nace-ai/drex-max-v2`.
+
 ## 0.3.2 - 2026-12-19
 
 No change to the package's code; the version moves so PyPI shows the new description and keywords.
