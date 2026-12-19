@@ -3,6 +3,17 @@
 Notable changes per release. Versions before 0.2.0 have no changelog entry; the
 [commit history](https://github.com/nace-ai/langchain-nace/commits/main) covers them.
 
+## 0.3.2 - 2026-12-19
+
+No change to the package's code; the version moves so PyPI shows the new description and keywords.
+
+### Changed
+
+- The PyPI description leads with the task: a LangChain document loader that turns scanned PDFs into
+  Markdown with OCR and tables, plus text classification with calibrated probabilities.
+- PyPI keywords add `langchain-document-loader`, `pdf-to-markdown`, `table-extraction`,
+  `document-parsing`, `rag`, `text-classification` and `model-routing`.
+
 ## 0.3.1 - 2026-12-18
 
 No change to the package's code; the version moves so PyPI shows the current README.
