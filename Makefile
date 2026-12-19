@@ -23,3 +23,4 @@ check_imports:
 examples:
 	uv run python examples/support_agent.py
 	uv run python examples/langgraph_router.py
+	uv run python examples/rerank.py

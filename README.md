@@ -14,7 +14,7 @@
 LangChain integration for [Drex](https://console.nace.ai/docs), Nace's decision models, and for Nace Document Intelligence (NDI): a document loader, an extraction tool and a workspace search tool. Drex reads text, JSON, LangChain messages and (on Drex Max) images, and returns typed answers with calibrated probabilities instead of generated text. Use it to route requests, pick models, or check tool calls before they run.
 
 ```bash
-pip install langchain-nace                  # classifier, router, loader, tools, LangGraph edge
+pip install langchain-nace                  # classifier, router, reranker, loader, tools, LangGraph edge
 pip install "langchain-nace[experimental]"  # + agent middleware
 export NACE_API_KEY=nace_sk_...
 ```
@@ -115,6 +115,23 @@ chain = router.branch(
 ```
 
 LangGraph: `nace_conditional_edge(classifier, question, state=..., min_confidence=0.7)` is a path function for `add_conditional_edges`. Below the threshold it returns `"human_review"`, so that node can `interrupt()` for a person. See [`examples/langgraph_router.py`](https://github.com/nace-ai/langchain-nace/blob/main/examples/langgraph_router.py).
+
+## Rerank retrieved documents
+
+`NaceRerank` is a document compressor: it asks Drex, in one request, whether each retrieved passage helps answer the query, and returns the documents by that probability, highest first, with it in `metadata["relevance_score"]`. A passage's probability doesn't depend on the other candidates, so a threshold means the same on every query.
+
+```python
+from langchain_classic.retrievers import ContextualCompressionRetriever  # pip install langchain-classic
+from langchain_nace import NaceRerank
+
+retriever = ContextualCompressionRetriever(
+    base_compressor=NaceRerank(top_n=5, min_probability=0.5),  # drop passages below 0.5
+    base_retriever=vector_store.as_retriever(search_kwargs={"k": 30}),
+)
+docs = retriever.invoke("How do I rotate an API key?")
+```
+
+`top_n=None` (the default) keeps every passage that passes `min_probability`, so the threshold alone decides how many reach the LLM, including none. `instructions` changes the yes/no question, and the other arguments are `NaceClassifier`'s (`model`, `api_key`, `base_url`, ...). Lists over 512 documents are split into several requests. Called directly: `NaceRerank().compress_documents(documents, query)`. See [`examples/rerank.py`](https://github.com/nace-ai/langchain-nace/blob/main/examples/rerank.py).
 
 ## Documents (NDI)
 

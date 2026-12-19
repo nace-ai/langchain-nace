@@ -24,6 +24,7 @@ from langchain_nace.errors import (
     NaceUnprocessableEntityError,
 )
 from langchain_nace.graph import nace_conditional_edge
+from langchain_nace.rerank import NaceRerank
 from langchain_nace.router import NaceLowConfidenceError, NaceRouter, RouteDecision
 from langchain_nace.tools import NaceExtractTool, NaceSearchTool
 from langchain_nace.types import (
@@ -70,6 +71,7 @@ __all__ = [
     "NaceOverloadedError",
     "NacePermissionDeniedError",
     "NaceRateLimitError",
+    "NaceRerank",
     "NaceRouter",
     "NaceSearchTool",
     "NaceUnprocessableEntityError",

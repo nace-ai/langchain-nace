@@ -24,6 +24,7 @@ flowchart TB
         subgraph Public["Public API"]
             NC["NaceClassifier<br/>(Runnable: invoke / ainvoke / batch)"]
             NR["NaceRouter<br/>.branch()"]
+            RR["NaceRerank<br/>(document compressor)"]
             NE["nace_conditional_edge()<br/>(LangGraph path)"]
             MR["NaceModelRouterMiddleware<br/>before_agent + wrap_model_call"]
             AM["NaceAutoModeMiddleware<br/>wrap_tool_call"]
@@ -41,7 +42,7 @@ flowchart TB
 
     subgraph SDK["nace-sdk"]
         CL["NaceClient / AsyncNaceClient<br/>retries 429/529/5xx (retry-after-ms), 60 s timeout"]
-        HK["httpx hook: User-Agent + X-Nace-Client<br/>= langchain-nace/version"]
+        HK["httpx hook: User-Agent + X-Nace-Client<br/>= langchain-nace/version<br/>(NaceRerank: langchain-nace-rerank/version)"]
     end
 
     subgraph Backends
@@ -52,8 +53,9 @@ flowchart TB
 
     LS[("LangSmith<br/>llm runs: questions, probabilities,<br/>usage, request id, thresholds")]
 
-    APP --> NC & NR & NE & MR & AM
+    APP --> NC & NR & RR & NE & MR & AM
     NR --> NC
+    RR --> NC
     NE --> NC
     MR --> NC
     AM --> GATE --> NC
@@ -110,6 +112,10 @@ flowchart LR
     A -- approve / edit --> RUN
     A -- reject --> B
 ```
+
+### Rerank
+
+`NaceRerank` composes a private `NaceClassifier` subclass whose only change is its client name (`langchain-nace-rerank/<version>`), so key handling, origin and redirect credential guards, OpenRouter shaping, error conversion and tracing are the classifier's. Each query is one request: `state = {"question": query}` and one `noul` per document, `p0`, `p1`, ... (chunks of 512, Drex's question limit; concurrent in async). Documents are ranked by the `noul` probability with a stable sort. A passage's probability depends only on the query and that passage, so `min_probability` is comparable across queries, unlike a listwise LLM rerank.
 
 ## Data model
 

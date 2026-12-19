@@ -9,6 +9,7 @@ EXPECTED = {
     "NaceClassifier",
     "NaceDocumentLoader",
     "NaceExtractTool",
+    "NaceRerank",
     "NaceRouter",
     "NaceSearchTool",
     "Noul",
