@@ -24,6 +24,7 @@ flowchart TB
         subgraph Public["Public API"]
             NC["NaceClassifier<br/>(Runnable: invoke / ainvoke / batch)"]
             NR["NaceRouter<br/>.branch()"]
+            RR["NaceRerank<br/>(document compressor)"]
             NE["nace_conditional_edge()<br/>(LangGraph path)"]
             MR["NaceModelRouterMiddleware<br/>before_agent + wrap_model_call"]
             AM["NaceAutoModeMiddleware<br/>wrap_tool_call"]
@@ -41,7 +42,7 @@ flowchart TB
 
     subgraph SDK["nace-sdk"]
         CL["NaceClient / AsyncNaceClient<br/>retries 429/529/5xx (retry-after-ms), 60 s timeout"]
-        HK["httpx hook: User-Agent + X-Nace-Client<br/>= langchain-nace/version"]
+        HK["httpx hook: User-Agent + X-Nace-Client<br/>= langchain-nace/version<br/>(NaceRerank: langchain-nace-rerank/version)"]
     end
 
     subgraph Backends
@@ -52,8 +53,9 @@ flowchart TB
 
     LS[("LangSmith<br/>llm runs: questions, probabilities,<br/>usage, request id, thresholds")]
 
-    APP --> NC & NR & NE & MR & AM
+    APP --> NC & NR & RR & NE & MR & AM
     NR --> NC
+    RR --> NC
     NE --> NC
     MR --> NC
     AM --> GATE --> NC
@@ -110,6 +112,10 @@ flowchart LR
     A -- approve / edit --> RUN
     A -- reject --> B
 ```
+
+### Rerank
+
+`NaceRerank` composes a private `NaceClassifier` subclass whose only change is its client name (`langchain-nace-rerank/<version>`), so key handling, origin and redirect credential guards, OpenRouter shaping, error conversion and tracing are the classifier's. A query's documents usually fit in one request: `state = {"question": query}` and one `noul` per document, `p0`, `p1`, ... Longer lists are split greedily, in order, into requests of at most 512 passages (Drex's question limit) and 600,000 bytes of question text (well inside drex-max-v2's 262,144-token and Drex's 4 MiB request limits); a single larger passage goes alone. The requests go through the classifier's `batch` / `abatch` with run name `NaceRerank`, so at most 8 are in flight, the first failure stops dispatch and is raised, and each request is one `NaceRerank` run in traces. Documents are ranked by the `noul` probability with a stable sort. Each passage gets its own probability of helping answer the query, so a threshold can keep five passages, one, or none. The other passages in the request and their order can shift a score slightly, so choose `min_probability` on representative queries and pin the model (for example `drex-max-v2`) if you rely on it.
 
 ## Data model
 

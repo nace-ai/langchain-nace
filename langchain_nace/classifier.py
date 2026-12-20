@@ -11,7 +11,7 @@ from concurrent.futures import CancelledError
 from contextvars import ContextVar
 from dataclasses import dataclass, field
 from threading import Lock
-from typing import Any, NoReturn, cast
+from typing import Any, ClassVar, NoReturn, cast
 from urllib.parse import urlsplit
 
 import httpx
@@ -94,7 +94,9 @@ def _is_openrouter(base_url: str | None) -> bool:
 
 
 def _set_user_agent(request: httpx.Request) -> None:
-    request.headers["User-Agent"] = CLIENT_NAME
+    # The SDK sends the component's client name as X-Nace-Client; User-Agent repeats it,
+    # so a client shared by several components still names each one correctly.
+    request.headers["User-Agent"] = request.headers.get("X-Nace-Client") or CLIENT_NAME
     origin = (
         request.url.scheme,
         request.url.host.removesuffix("."),
@@ -264,6 +266,9 @@ class NaceClassifier(RunnableSerializable[ClassifierRequest, ClassifierResponse]
 
     model_config = ConfigDict(arbitrary_types_allowed=True, extra="forbid")
 
+    _client_name: ClassVar[str] = CLIENT_NAME
+    """Sent as X-Nace-Client and User-Agent, so Drex can attribute traffic per component."""
+
     _client: nace_sdk.NaceClient = PrivateAttr()
     _aclient: nace_sdk.AsyncNaceClient = PrivateAttr()
     _effective_base_url: str = PrivateAttr()
@@ -349,7 +354,7 @@ class NaceClassifier(RunnableSerializable[ClassifierRequest, ClassifierResponse]
             "retry": retry,
             "timeout": self.timeout,
             "headers": headers,
-            "client_info": CLIENT_NAME,
+            "client_info": self._client_name,
         }
         try:
             self._client = nace_sdk.NaceClient(**options, http_client=sync_http)

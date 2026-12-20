@@ -3,6 +3,27 @@
 Notable changes per release. Versions before 0.2.0 have no changelog entry; the
 [commit history](https://github.com/nace-ai/langchain-nace/commits/main) covers them.
 
+## 0.5.0 - 2026-12-19
+
+### Added
+
+- `NaceRerank`, a document compressor for RAG that reranks retrieved documents by Drex's probability
+  that each passage helps answer the query. One `noul` question per document, asked together in one
+  request; documents come back highest first, as new objects with the probability in
+  `metadata["relevance_score"]`. `top_n` and `min_probability` choose what to keep, and it takes
+  `NaceClassifier`'s client configuration. Works with `ContextualCompressionRetriever`; see
+  `examples/rerank.py`. Each passage gets its own probability of helping answer the query, so a
+  threshold can keep five passages, one, or none. The other passages in the request and their order
+  can shift a score slightly, so choose `min_probability` on representative queries and pin the model
+  (for example `drex-max-v2`) if you rely on it.
+- A request holds at most 512 passages and 600,000 bytes of questions; longer lists are split into
+  several requests, at most 8 in flight, and the first failure stops the rest and is raised. A single
+  passage over 600,000 bytes goes alone in its own request. Each request is one `NaceRerank` run in
+  traces. An empty document list returns `[]` without checking the query.
+- `NaceRerank` identifies itself to Drex as `langchain-nace-rerank/<version>` (`X-Nace-Client` and
+  `User-Agent`). The User-Agent now follows each request's `X-Nace-Client`, so a shared `http_client`
+  names each component correctly.
+
 ## 0.4.0 - 2026-12-19
 
 ### Changed

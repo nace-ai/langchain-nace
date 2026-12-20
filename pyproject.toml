@@ -5,7 +5,7 @@ build-backend = "hatchling.build"
 [project]
 name = "langchain-nace"
 description = "LangChain document loader that turns scanned PDFs into Markdown with OCR and tables, plus text classification with calibrated probabilities for routing, guardrails and LLM-as-a-judge"
-keywords = ["langchain", "langchain-document-loader", "document-loader", "pdf-to-markdown", "ocr", "table-extraction", "document-parsing", "rag", "text-classification", "llm-as-a-judge", "model-routing", "guardrails", "langgraph", "middleware", "drex", "nace"]
+keywords = ["langchain", "langchain-document-loader", "document-loader", "pdf-to-markdown", "ocr", "table-extraction", "document-parsing", "rag", "reranker", "rerank", "document-compressor", "text-classification", "llm-as-a-judge", "model-routing", "guardrails", "langgraph", "middleware", "drex", "nace"]
 readme = "README.md"
 license = "MIT"
 license-files = ["LICENSE"]

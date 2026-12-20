@@ -14,7 +14,7 @@
 LangChain integration for [Drex](https://console.nace.ai/docs), Nace's decision models, and for Nace Document Intelligence (NDI): a document loader, an extraction tool and a workspace search tool. Drex reads text, JSON, LangChain messages and (on Drex Max) images, and returns typed answers with calibrated probabilities instead of generated text. Use it to route requests, pick models, or check tool calls before they run.
 
 ```bash
-pip install langchain-nace                  # classifier, router, loader, tools, LangGraph edge
+pip install langchain-nace                  # classifier, router, reranker, loader, tools, LangGraph edge
 pip install "langchain-nace[experimental]"  # + agent middleware
 export NACE_API_KEY=nace_sk_...
 ```
@@ -115,6 +115,23 @@ chain = router.branch(
 ```
 
 LangGraph: `nace_conditional_edge(classifier, question, state=..., min_confidence=0.7)` is a path function for `add_conditional_edges`. Below the threshold it returns `"human_review"`, so that node can `interrupt()` for a person. See [`examples/langgraph_router.py`](https://github.com/nace-ai/langchain-nace/blob/main/examples/langgraph_router.py).
+
+## Rerank retrieved documents
+
+`NaceRerank` is a document compressor: it asks Drex, in one request, whether each retrieved passage helps answer the query, and returns the documents by that probability, highest first, with it in `metadata["relevance_score"]`. Each passage gets its own probability of helping answer the query, so a threshold can keep five passages, one, or none. The other passages in the request and their order can shift a score slightly, so choose `min_probability` on representative queries and pin the model (for example `drex-max-v2`) if you rely on it.
+
+```python
+from langchain_classic.retrievers import ContextualCompressionRetriever  # pip install langchain-classic
+from langchain_nace import NaceRerank
+
+retriever = ContextualCompressionRetriever(
+    base_compressor=NaceRerank(top_n=5, min_probability=0.5),  # drop passages below 0.5
+    base_retriever=vector_store.as_retriever(search_kwargs={"k": 30}),
+)
+docs = retriever.invoke("How do I rotate an API key?")
+```
+
+`top_n=None` (the default) keeps every passage that passes `min_probability`, so the threshold alone decides how many reach the LLM, including none. `instructions` changes the yes/no question, and the other arguments are `NaceClassifier`'s (`model`, `api_key`, `base_url`, ...). A request holds at most 512 passages and 600,000 bytes of questions; longer lists are split into several requests, at most 8 in flight, and the first failure stops the rest and is raised. A single passage over 600,000 bytes goes alone in its own request, and Drex answers or refuses it; nothing is truncated. Called directly: `NaceRerank().compress_documents(documents, query)`. See [`examples/rerank.py`](https://github.com/nace-ai/langchain-nace/blob/main/examples/rerank.py).
 
 ## Documents (NDI)
 
