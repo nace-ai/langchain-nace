@@ -114,8 +114,9 @@ async def test_empty_input_sends_nothing_async(make_rerank, drex: FakeDrex) -> N
 def test_splits_into_requests_of_512(make_rerank, drex: FakeDrex) -> None:
     probabilities = [round((i % 100) / 100, 2) for i in range(1100)]
     ranked = make_rerank().compress_documents(docs(*probabilities), "q")
-    assert [len(b["questions"]) for b in drex.bodies] == [512, 512, 76]
-    assert next(iter(drex.bodies[1]["questions"])) == "p0"
+    # Requests run concurrently, so they can arrive in any order.
+    assert sorted(len(b["questions"]) for b in drex.bodies) == [76, 512, 512]
+    assert all(next(iter(b["questions"])) == "p0" for b in drex.bodies)
     assert len(ranked) == 1100
     assert ranked[0].metadata["relevance_score"] == 0.99
     assert ranked[0].metadata["i"] == 99  # the first 0.99, by input order
@@ -162,7 +163,11 @@ def test_uneven_chunks_map_back_to_their_documents(make_rerank, drex: FakeDrex) 
         Document(page_content="[0.5] small", metadata={"i": 4}),
     ]
     ranked = make_rerank().compress_documents(documents, "q")
-    assert [len(b["questions"]) for b in drex.bodies] == [2, 1, 2]
+    passages = sorted(
+        [q["instructions"].split("Passage:\n")[1][:5] for q in b["questions"].values()]
+        for b in drex.bodies
+    )
+    assert passages == [["[0.1]", "[0.7]"], ["[0.3]"], ["[0.9]", "[0.5]"]]
     assert [d.metadata["i"] for d in ranked] == [3, 1, 4, 2, 0]
     assert [d.metadata["relevance_score"] for d in ranked] == [0.9, 0.7, 0.5, 0.3, 0.1]
 
