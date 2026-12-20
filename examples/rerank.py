@@ -2,7 +2,10 @@
 
 A keyword retriever returns every passage that shares a word with the question, in
 corpus order. `NaceRerank` asks Drex, in one request, whether each passage helps answer
-the question, sorts by that probability and drops passages below 0.5.
+the question, sorts by that probability and drops passages below 0.5. Each passage
+gets its own probability, so the 0.5 threshold can keep five passages, one, or none;
+the other passages and their order can shift a score slightly, so choose a threshold
+on representative queries and pin the model (for example `drex-max-v2`) if you rely on it.
 
     export NACE_API_KEY=nace_sk_...
     uv run python examples/rerank.py
